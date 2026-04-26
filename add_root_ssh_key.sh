@@ -71,4 +71,41 @@ echo "DONE."
 echo "Open a NEW terminal and test:"
 echo "ssh root@YOUR_SERVER_IP"
 echo
+echo "Do NOT close this current root session until the new SSH login works."if grep -qE '^[#[:space:]]*PermitRootLogin' "$SSHD_CONFIG"; then
+  sed -i 's/^[#[:space:]]*PermitRootLogin.*/PermitRootLogin prohibit-password/' "$SSHD_CONFIG"
+else
+  echo 'PermitRootLogin prohibit-password' >> "$SSHD_CONFIG"
+fi
+
+if grep -qE '^[#[:space:]]*PubkeyAuthentication' "$SSHD_CONFIG"; then
+  sed -i 's/^[#[:space:]]*PubkeyAuthentication.*/PubkeyAuthentication yes/' "$SSHD_CONFIG"
+else
+  echo 'PubkeyAuthentication yes' >> "$SSHD_CONFIG"
+fi
+
+if grep -qE '^[#[:space:]]*PasswordAuthentication' "$SSHD_CONFIG"; then
+  sed -i 's/^[#[:space:]]*PasswordAuthentication.*/PasswordAuthentication no/' "$SSHD_CONFIG"
+else
+  echo 'PasswordAuthentication no' >> "$SSHD_CONFIG"
+fi
+
+if grep -qE '^AllowUsers[[:space:]]+' "$SSHD_CONFIG"; then
+  if ! grep -E '^AllowUsers[[:space:]]+' "$SSHD_CONFIG" | grep -qw root; then
+    sed -i '/^AllowUsers[[:space:]]\+/ s/$/ root/' "$SSHD_CONFIG"
+    echo "Added root to AllowUsers"
+  fi
+fi
+
+sshd -t
+
+systemctl reload ssh 2>/dev/null || \
+systemctl reload sshd 2>/dev/null || \
+service ssh reload 2>/dev/null || \
+service sshd reload 2>/dev/null
+
+echo
+echo "DONE."
+echo "Open a NEW terminal and test:"
+echo "ssh root@YOUR_SERVER_IP"
+echo
 echo "Do NOT close this current root session until the new SSH login works."
